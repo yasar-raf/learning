@@ -1,0 +1,1483 @@
+<title>The Wire — an interactive guide to API types</title>
+
+<style>
+  :root {
+    --paper:#F0F2EF;
+    --surface:#FAFBF9;
+    --ink:#11201F;
+    --muted:#5C6866;
+    --rule:#D6DBD5;
+    --rule-soft:#E5E9E3;
+    --code-bg:#E9ECE6;
+
+    --rest:#B45309;
+    --soap:#5D5FA8;
+    --graphql:#C2185B;
+    --grpc:#0F766E;
+    --websocket:#1D6FD1;
+
+    --good:#146B4F;
+    --bad:#A32E24;
+
+    --accent:var(--rest);
+    --accent-wash:color-mix(in srgb, var(--accent) 10%, transparent);
+    --accent-edge:color-mix(in srgb, var(--accent) 38%, transparent);
+
+    --font-display:ui-monospace,"SF Mono","Cascadia Mono",Consolas,"Liberation Mono",monospace;
+    --font-body:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,"Times New Roman",serif;
+    --step:1.5rem;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --paper:#0F1614;
+      --surface:#16201E;
+      --ink:#E3E9E5;
+      --muted:#93A19D;
+      --rule:#28332F;
+      --rule-soft:#1E2926;
+      --code-bg:#111A18;
+
+      --rest:#F0A868;
+      --soap:#A9ABF0;
+      --graphql:#F06AA0;
+      --grpc:#4FD1C5;
+      --websocket:#79B8FF;
+
+      --good:#5FCB9E;
+      --bad:#F0857A;
+    }
+  }
+
+  :root[data-theme="dark"] {
+    --paper:#0F1614;
+    --surface:#16201E;
+    --ink:#E3E9E5;
+    --muted:#93A19D;
+    --rule:#28332F;
+    --rule-soft:#1E2926;
+    --code-bg:#111A18;
+    --rest:#F0A868;
+    --soap:#A9ABF0;
+    --graphql:#F06AA0;
+    --grpc:#4FD1C5;
+    --websocket:#79B8FF;
+    --good:#5FCB9E;
+    --bad:#F0857A;
+  }
+
+  :root[data-theme="light"] {
+    --paper:#F0F2EF;
+    --surface:#FAFBF9;
+    --ink:#11201F;
+    --muted:#5C6866;
+    --rule:#D6DBD5;
+    --rule-soft:#E5E9E3;
+    --code-bg:#E9ECE6;
+    --rest:#B45309;
+    --soap:#5D5FA8;
+    --graphql:#C2185B;
+    --grpc:#0F766E;
+    --websocket:#1D6FD1;
+    --good:#146B4F;
+    --bad:#A32E24;
+  }
+
+  * { box-sizing:border-box; }
+
+  body {
+    margin:0;
+    background:var(--paper);
+    color:var(--ink);
+    font-family:var(--font-body);
+    font-size:17px;
+    line-height:1.6;
+    -webkit-font-smoothing:antialiased;
+  }
+
+  .wrap {
+    max-width:1180px;
+    margin:0 auto;
+    padding:0 clamp(1rem,4vw,2.5rem) 6rem;
+  }
+
+  /* ---------- masthead ---------- */
+  header.mast {
+    display:flex;
+    flex-wrap:wrap;
+    align-items:flex-end;
+    justify-content:space-between;
+    gap:1.5rem;
+    padding:3rem 0 1.25rem;
+    border-bottom:2px solid var(--ink);
+  }
+  .mast h1 {
+    font-family:var(--font-display);
+    font-size:clamp(1.7rem,4.2vw,2.6rem);
+    font-weight:600;
+    letter-spacing:-0.02em;
+    margin:0;
+    text-wrap:balance;
+  }
+  .mast h1 .slash { color:var(--accent); transition:color .35s ease; }
+  .mast p.dek {
+    margin:.5rem 0 0;
+    color:var(--muted);
+    max-width:56ch;
+  }
+  .mast .meta {
+    font-family:var(--font-display);
+    font-size:.72rem;
+    letter-spacing:.14em;
+    text-transform:uppercase;
+    color:var(--muted);
+    text-align:right;
+    line-height:1.9;
+  }
+  .mast .meta b { color:var(--accent); font-weight:600; transition:color .35s ease; }
+
+  /* ---------- layout ---------- */
+  .console {
+    display:grid;
+    grid-template-columns:minmax(200px,240px) 1fr;
+    gap:2.5rem;
+    padding-top:2.5rem;
+    align-items:start;
+  }
+  @media (max-width:840px) {
+    .console { grid-template-columns:1fr; gap:1.5rem; }
+  }
+
+  /* ---------- channel rail ---------- */
+  .rail { position:sticky; top:1.5rem; display:flex; flex-direction:column; gap:.25rem; }
+  @media (max-width:840px) {
+    .rail { position:static; flex-direction:row; overflow-x:auto; padding-bottom:.5rem; }
+  }
+  .rail .rail-label {
+    font-family:var(--font-display);
+    font-size:.68rem;
+    letter-spacing:.16em;
+    text-transform:uppercase;
+    color:var(--muted);
+    padding-bottom:.6rem;
+  }
+  @media (max-width:840px) { .rail .rail-label { display:none; } }
+
+  .chan {
+    display:flex;
+    align-items:center;
+    gap:.7rem;
+    width:100%;
+    background:none;
+    border:none;
+    border-left:3px solid var(--rule);
+    padding:.7rem .8rem;
+    text-align:left;
+    cursor:pointer;
+    color:var(--muted);
+    font-family:var(--font-display);
+    font-size:.9rem;
+    letter-spacing:.02em;
+    transition:border-color .2s, color .2s, background .2s;
+    white-space:nowrap;
+  }
+  .chan:hover { background:var(--rule-soft); color:var(--ink); }
+  .chan .dot {
+    width:9px; height:9px; border-radius:50%;
+    background:var(--rule);
+    flex:none;
+    transition:background .2s, box-shadow .2s;
+  }
+  .chan[aria-selected="true"] {
+    color:var(--ink);
+    border-left-color:var(--chan);
+    background:color-mix(in srgb, var(--chan) 9%, transparent);
+    font-weight:600;
+  }
+  .chan[aria-selected="true"] .dot {
+    background:var(--chan);
+    box-shadow:0 0 0 4px color-mix(in srgb, var(--chan) 20%, transparent);
+  }
+  .chan .seen { margin-left:auto; font-size:.7rem; opacity:0; color:var(--chan); }
+  .chan.visited .seen { opacity:1; }
+  .chan:focus-visible { outline:2px solid var(--ink); outline-offset:2px; }
+
+  /* ---------- stage ---------- */
+  .eyebrow {
+    font-family:var(--font-display);
+    font-size:.68rem;
+    letter-spacing:.16em;
+    text-transform:uppercase;
+    color:var(--muted);
+    margin:0 0 .55rem;
+  }
+  h2.title {
+    font-family:var(--font-display);
+    font-size:clamp(1.5rem,3.4vw,2.05rem);
+    font-weight:600;
+    letter-spacing:-0.02em;
+    margin:0;
+  }
+  h2.title small {
+    display:block;
+    font-size:.82rem;
+    font-weight:400;
+    letter-spacing:.02em;
+    color:var(--muted);
+    margin-top:.3rem;
+  }
+  .analogy {
+    margin:1.1rem 0 1.6rem;
+    padding-left:1rem;
+    border-left:3px solid var(--accent-edge);
+    font-size:1.06rem;
+    max-width:62ch;
+  }
+  .analogy b { font-style:italic; font-weight:400; color:var(--accent); }
+
+  .facts {
+    display:grid;
+    grid-template-columns:repeat(auto-fit,minmax(160px,1fr));
+    gap:1px;
+    background:var(--rule);
+    border:1px solid var(--rule);
+    margin-bottom:2rem;
+  }
+  .facts div { background:var(--surface); padding:.85rem 1rem; }
+  .facts dt {
+    font-family:var(--font-display);
+    font-size:.64rem;
+    letter-spacing:.14em;
+    text-transform:uppercase;
+    color:var(--muted);
+    margin-bottom:.3rem;
+  }
+  .facts dd { margin:0; font-size:.94rem; line-height:1.45; }
+
+  /* ---------- wire ---------- */
+  .wire-panel {
+    border:1px solid var(--rule);
+    background:var(--surface);
+    margin-bottom:2rem;
+  }
+  .wire-head {
+    display:flex; align-items:center; justify-content:space-between;
+    flex-wrap:wrap; gap:.75rem;
+    padding:.7rem 1rem;
+    border-bottom:1px solid var(--rule);
+    font-family:var(--font-display);
+    font-size:.7rem;
+    letter-spacing:.13em;
+    text-transform:uppercase;
+    color:var(--muted);
+  }
+  .conn-state { display:flex; align-items:center; gap:.45rem; }
+  .conn-state .led {
+    width:8px; height:8px; border-radius:50%;
+    background:var(--rule);
+    transition:background .25s, box-shadow .25s;
+  }
+  .conn-state.open .led {
+    background:var(--accent);
+    box-shadow:0 0 0 4px var(--accent-wash);
+  }
+  canvas#wire { display:block; width:100%; height:216px; }
+
+  .wire-controls {
+    display:flex; flex-wrap:wrap; gap:.6rem;
+    padding:.9rem 1rem;
+    border-top:1px solid var(--rule);
+    align-items:center;
+  }
+  button.act {
+    font-family:var(--font-display);
+    font-size:.78rem;
+    letter-spacing:.06em;
+    padding:.55rem 1rem;
+    border:1px solid var(--accent);
+    background:var(--accent);
+    color:var(--surface);
+    cursor:pointer;
+    transition:opacity .15s, transform .06s;
+  }
+  button.act:hover { opacity:.86; }
+  button.act:active { transform:translateY(1px); }
+  button.act.ghost { background:none; color:var(--accent); }
+  button.act.ghost:hover { background:var(--accent-wash); opacity:1; }
+  button.act[disabled] { opacity:.35; cursor:not-allowed; }
+  button.act:focus-visible { outline:2px solid var(--ink); outline-offset:2px; }
+  .hint {
+    font-family:var(--font-display);
+    font-size:.72rem;
+    color:var(--muted);
+    margin-left:auto;
+  }
+
+  .trace {
+    border-top:1px solid var(--rule);
+    background:var(--code-bg);
+    font-family:var(--font-display);
+    font-size:.74rem;
+    line-height:1.75;
+    padding:.75rem 1rem;
+    min-height:7.5rem;
+    max-height:7.5rem;
+    overflow-y:auto;
+    color:var(--muted);
+  }
+  .trace .t-time { color:var(--muted); opacity:.65; }
+  .trace .t-out { color:var(--accent); }
+  .trace .t-in { color:var(--ink); }
+  .trace .t-sys { font-style:italic; }
+
+  /* ---------- generic section ---------- */
+  section.block { margin-bottom:2.5rem; }
+  h3.sub {
+    font-family:var(--font-display);
+    font-size:.78rem;
+    letter-spacing:.14em;
+    text-transform:uppercase;
+    margin:0 0 .9rem;
+    padding-bottom:.45rem;
+    border-bottom:1px solid var(--rule);
+    color:var(--ink);
+  }
+
+  pre {
+    margin:0;
+    background:var(--code-bg);
+    border:1px solid var(--rule);
+    padding:.9rem 1rem;
+    overflow-x:auto;
+    font-family:var(--font-display);
+    font-size:.8rem;
+    line-height:1.65;
+    tab-size:2;
+  }
+  .codepair { display:grid; grid-template-columns:1fr 1fr; gap:1rem; }
+  @media (max-width:760px) { .codepair { grid-template-columns:1fr; } }
+  .code-cap {
+    font-family:var(--font-display);
+    font-size:.65rem;
+    letter-spacing:.14em;
+    text-transform:uppercase;
+    color:var(--muted);
+    margin-bottom:.45rem;
+    display:flex; justify-content:space-between; align-items:baseline;
+  }
+  .code-cap .bytes { color:var(--accent); font-variant-numeric:tabular-nums; }
+
+  .swot { display:grid; grid-template-columns:1fr 1fr; gap:1.5rem; }
+  @media (max-width:760px) { .swot { grid-template-columns:1fr; } }
+  .swot ul { margin:0; padding:0; list-style:none; }
+  .swot li {
+    padding:.5rem 0 .5rem 1.4rem;
+    border-bottom:1px solid var(--rule-soft);
+    position:relative;
+    font-size:.96rem;
+    line-height:1.5;
+  }
+  .swot li::before {
+    position:absolute; left:0; top:.5rem;
+    font-family:var(--font-display);
+    font-size:.9rem;
+  }
+  .swot .plus li::before { content:"+"; color:var(--good); }
+  .swot .minus li::before { content:"−"; color:var(--bad); }
+
+  .inthewild {
+    margin-top:1.4rem;
+    padding:.85rem 1rem;
+    background:var(--accent-wash);
+    border-left:3px solid var(--accent);
+    font-size:.95rem;
+  }
+  .inthewild strong {
+    font-family:var(--font-display);
+    font-size:.65rem;
+    letter-spacing:.14em;
+    text-transform:uppercase;
+    display:block;
+    color:var(--accent);
+    margin-bottom:.25rem;
+  }
+
+  /* ---------- picker lab ---------- */
+  .lab {
+    border:1px solid var(--rule);
+    background:var(--surface);
+    padding:1.25rem;
+  }
+  .lab-grid { display:grid; grid-template-columns:220px 1fr; gap:1.5rem; }
+  @media (max-width:760px) { .lab-grid { grid-template-columns:1fr; } }
+  .fields { display:flex; flex-direction:column; gap:.15rem; }
+  .fields label {
+    display:flex; align-items:center; gap:.6rem;
+    font-family:var(--font-display);
+    font-size:.82rem;
+    padding:.4rem .5rem;
+    cursor:pointer;
+    border-radius:2px;
+  }
+  .fields label:hover { background:var(--rule-soft); }
+  .fields input { accent-color:var(--graphql); width:15px; height:15px; }
+  .fields .nested { padding-left:1.6rem; }
+
+  .meters { display:flex; flex-direction:column; gap:.9rem; margin-top:1.25rem; }
+  .meter-row {
+    display:grid;
+    grid-template-columns:110px 1fr 76px;
+    align-items:center;
+    gap:.75rem;
+    font-family:var(--font-display);
+    font-size:.75rem;
+  }
+  .meter-row .name { letter-spacing:.08em; text-transform:uppercase; color:var(--muted); }
+  .bar { height:12px; background:var(--rule-soft); position:relative; overflow:hidden; }
+  .bar span {
+    position:absolute; inset:0 auto 0 0;
+    width:0%;
+    transition:width .5s cubic-bezier(.22,1,.36,1);
+  }
+  .meter-row .val { text-align:right; font-variant-numeric:tabular-nums; color:var(--ink); }
+  .verdict {
+    margin-top:1.1rem;
+    font-family:var(--font-display);
+    font-size:.78rem;
+    color:var(--muted);
+    border-top:1px solid var(--rule);
+    padding-top:.8rem;
+  }
+  .verdict b { color:var(--ink); }
+
+  /* ---------- quiz ---------- */
+  .quiz-card {
+    border:1px solid var(--rule);
+    background:var(--surface);
+    padding:1.5rem;
+  }
+  .q-count {
+    font-family:var(--font-display);
+    font-size:.68rem;
+    letter-spacing:.14em;
+    text-transform:uppercase;
+    color:var(--muted);
+    display:flex; justify-content:space-between;
+  }
+  .q-text { font-size:1.12rem; margin:.8rem 0 1.25rem; max-width:62ch; text-wrap:pretty; }
+  .opts { display:flex; flex-wrap:wrap; gap:.5rem; }
+  .opt {
+    font-family:var(--font-display);
+    font-size:.82rem;
+    padding:.5rem .95rem;
+    border:1px solid var(--rule);
+    background:none;
+    color:var(--ink);
+    cursor:pointer;
+    transition:border-color .15s, background .15s;
+  }
+  .opt:hover:not([disabled]) { border-color:var(--ink); }
+  .opt:focus-visible { outline:2px solid var(--ink); outline-offset:2px; }
+  .opt.correct { border-color:var(--good); background:color-mix(in srgb,var(--good) 14%,transparent); color:var(--good); font-weight:600; }
+  .opt.wrong { border-color:var(--bad); background:color-mix(in srgb,var(--bad) 12%,transparent); color:var(--bad); text-decoration:line-through; }
+  .opt[disabled] { cursor:default; }
+  .explain {
+    margin-top:1.25rem;
+    padding-top:1rem;
+    border-top:1px solid var(--rule);
+    font-size:.97rem;
+    display:none;
+  }
+  .explain.show { display:block; }
+  .explain .tag {
+    font-family:var(--font-display);
+    font-size:.68rem;
+    letter-spacing:.13em;
+    text-transform:uppercase;
+    margin-bottom:.35rem;
+  }
+  .explain.right .tag { color:var(--good); }
+  .explain.miss .tag { color:var(--bad); }
+
+  .scorebar { display:flex; gap:.3rem; margin-top:1.25rem; }
+  .scorebar i {
+    flex:1; height:3px; background:var(--rule);
+  }
+  .scorebar i.hit { background:var(--good); }
+  .scorebar i.miss { background:var(--bad); }
+
+  /* ---------- decision table ---------- */
+  .table-scroll { overflow-x:auto; border:1px solid var(--rule); }
+  table { border-collapse:collapse; width:100%; min-width:520px; background:var(--surface); }
+  th, td { text-align:left; padding:.8rem 1rem; border-bottom:1px solid var(--rule-soft); font-size:.95rem; }
+  thead th {
+    font-family:var(--font-display);
+    font-size:.65rem;
+    letter-spacing:.14em;
+    text-transform:uppercase;
+    color:var(--muted);
+    border-bottom:1px solid var(--rule);
+  }
+  tbody tr:last-child td { border-bottom:none; }
+  tbody tr { cursor:pointer; transition:background .15s; }
+  tbody tr:hover { background:var(--rule-soft); }
+  td.pick {
+    font-family:var(--font-display);
+    font-size:.85rem;
+    font-weight:600;
+    white-space:nowrap;
+  }
+
+  .closing {
+    margin-top:2.5rem;
+    border-top:2px solid var(--ink);
+    padding-top:1.5rem;
+    max-width:66ch;
+  }
+  .closing p { color:var(--muted); }
+  .closing strong { color:var(--ink); font-weight:600; }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration:.01ms !important; transition-duration:.01ms !important; }
+  }
+</style>
+
+<div class="wrap">
+
+  <header class="mast">
+    <div>
+      <h1>The Wire<span class="slash">/</span>five ways to move data</h1>
+      <p class="dek">REST, SOAP, GraphQL, gRPC and WebSocket all carry the same student record between the same two machines. Tune into a channel and watch how differently each one does it.</p>
+    </div>
+    <div class="meta">
+      Channel <b id="metaChan">01 — REST</b><br>
+      Studied <b id="metaSeen">0 / 5</b>
+    </div>
+  </header>
+
+  <div class="console">
+
+    <nav class="rail" role="tablist" aria-label="Protocol channels">
+      <div class="rail-label">Channels</div>
+      <button class="chan" role="tab" data-p="rest" aria-selected="true" style="--chan:var(--rest)">
+        <span class="dot"></span>REST<span class="seen">✓</span>
+      </button>
+      <button class="chan" role="tab" data-p="soap" aria-selected="false" style="--chan:var(--soap)">
+        <span class="dot"></span>SOAP<span class="seen">✓</span>
+      </button>
+      <button class="chan" role="tab" data-p="graphql" aria-selected="false" style="--chan:var(--graphql)">
+        <span class="dot"></span>GraphQL<span class="seen">✓</span>
+      </button>
+      <button class="chan" role="tab" data-p="grpc" aria-selected="false" style="--chan:var(--grpc)">
+        <span class="dot"></span>gRPC<span class="seen">✓</span>
+      </button>
+      <button class="chan" role="tab" data-p="websocket" aria-selected="false" style="--chan:var(--websocket)">
+        <span class="dot"></span>WebSocket<span class="seen">✓</span>
+      </button>
+    </nav>
+
+    <main>
+      <p class="eyebrow" id="eyebrow">Channel 01</p>
+      <h2 class="title" id="pName">REST<small id="pFull">Representational State Transfer</small></h2>
+
+      <p class="analogy" id="pAnalogy"></p>
+
+      <dl class="facts" id="pFacts"></dl>
+
+      <!-- WIRE -->
+      <div class="wire-panel">
+        <div class="wire-head">
+          <span id="wireTitle">Live wire — client ⇄ server</span>
+          <span class="conn-state" id="connState"><span class="led"></span><span id="connText">Connection closed</span></span>
+        </div>
+        <canvas id="wire"></canvas>
+        <div class="wire-controls" id="wireControls"></div>
+        <div class="trace" id="trace" aria-live="polite"></div>
+      </div>
+
+      <!-- PAYLOADS -->
+      <section class="block">
+        <h3 class="sub">On the wire</h3>
+        <div class="codepair">
+          <div>
+            <div class="code-cap"><span>Request</span><span class="bytes" id="reqBytes"></span></div>
+            <pre id="pReq"></pre>
+          </div>
+          <div>
+            <div class="code-cap"><span>Response</span><span class="bytes" id="resBytes"></span></div>
+            <pre id="pRes"></pre>
+          </div>
+        </div>
+      </section>
+
+      <!-- STRENGTHS -->
+      <section class="block">
+        <h3 class="sub">Trade-offs</h3>
+        <div class="swot">
+          <ul class="plus" id="pPlus"></ul>
+          <ul class="minus" id="pMinus"></ul>
+        </div>
+        <div class="inthewild">
+          <strong>In the wild</strong>
+          <span id="pWild"></span>
+        </div>
+      </section>
+
+      <!-- FIELD PICKER LAB -->
+      <section class="block">
+        <h3 class="sub">Lab — ask for less, get less</h3>
+        <div class="lab">
+          <p style="margin:0 0 1.25rem; max-width:62ch; font-size:.98rem;">
+            A mobile app needs to show one student's name, class and class teacher. Tick the fields it actually needs, then watch what each protocol puts on the wire to deliver them.
+          </p>
+          <div class="lab-grid">
+            <div class="fields" id="fieldPicker"></div>
+            <div>
+              <div class="code-cap"><span>What GraphQL returns</span><span class="bytes" id="glBytes">0 B</span></div>
+              <pre id="glOut"></pre>
+              <div class="meters" id="meters"></div>
+              <p class="verdict" id="verdict"></p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- QUIZ -->
+      <section class="block">
+        <h3 class="sub">Field test — pick the right wire</h3>
+        <div class="quiz-card">
+          <div class="q-count">
+            <span id="qNum">Scenario 1 of 6</span>
+            <span id="qScore">0 correct</span>
+          </div>
+          <p class="q-text" id="qText"></p>
+          <div class="opts" id="qOpts"></div>
+          <div class="explain" id="qExplain">
+            <div class="tag" id="qTag"></div>
+            <div id="qWhy"></div>
+            <button class="act ghost" id="qNext" style="margin-top:1rem;">Next scenario →</button>
+          </div>
+          <div class="scorebar" id="qBar"></div>
+        </div>
+      </section>
+
+      <!-- DECISION TABLE -->
+      <section class="block">
+        <h3 class="sub">Quick decision guide</h3>
+        <div class="table-scroll">
+          <table>
+            <thead><tr><th>If you need…</th><th>Reach for</th></tr></thead>
+            <tbody id="guide"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <div class="closing">
+        <h3 class="sub">A note for government / EMIS-style systems</h3>
+        <p>Most citizen-facing platforms are best served by <strong>REST</strong> as the default — it's the easiest for other departments, vendors and mobile apps to integrate with, and it's what most interoperability guidelines assume. <strong>GraphQL</strong> earns its complexity only when several very different consumers (public portal, admin dashboard, partner NGOs) need different slices of the same data. <strong>SOAP</strong> enters the picture when an older banking, treasury or PSU-grade backend mandates it. <strong>WebSocket</strong> is worth adding <em>on top of</em> REST for live dashboards — a real-time enrolment counter — rather than as the primary API layer.</p>
+      </div>
+
+    </main>
+  </div>
+</div>
+
+<script>
+(() => {
+  "use strict";
+
+  const enc = new TextEncoder();
+  const bytes = (s) => enc.encode(s).length;
+  const fmtB = (n) => n >= 1024 ? (n/1024).toFixed(1) + " kB" : n + " B";
+
+  /* ================= DATA ================= */
+
+  const P = {
+    rest: {
+      idx: "01", name: "REST", full: "Representational State Transfer",
+      analogy: "Ordering off a restaurant menu. You ask for a specific dish by name, and it comes back in a standard format no matter which kitchen made it.",
+      format: "JSON (sometimes XML)",
+      transport: "HTTP verbs — GET, POST, PUT, PATCH, DELETE",
+      style: "Stateless. Each request stands alone; the server remembers nothing.",
+      best: "Public web and mobile APIs, CRUD apps, anything that benefits from caching.",
+      req: `GET /students/1024 HTTP/1.1
+Host: api.school.gov.in
+Accept: application/json`,
+      res: `200 OK
+Content-Type: application/json
+
+{ "id": 1024, "name": "Priya", "grade": 8 }`,
+      plus: [
+        "Simple mental model — resources and URLs",
+        "Cacheable by default; HTTP caching just works",
+        "Every language and tool already speaks it",
+        "Debuggable with a browser or curl"
+      ],
+      minus: [
+        "Over-fetching and under-fetching — you get the whole resource even if you need one field",
+        "Multiple round-trips for related data: student, then grades, then teacher",
+        "No enforced contract, so docs drift away from reality"
+      ],
+      wild: "Stripe, GitHub v3, Twitter/X — and very nearly every public government API.",
+      controls: [{ id: "send", label: "Send request" }],
+      connText: "Connection closed after each call"
+    },
+
+    soap: {
+      idx: "02", name: "SOAP", full: "Simple Object Access Protocol",
+      analogy: "A registered postal letter with a legal contract attached. Every field is specified, every step verified, and there's a paper trail.",
+      format: "XML only",
+      transport: "HTTP, SMTP, or other transports",
+      style: "Stateless, but bound by a strict machine-readable contract (WSDL).",
+      best: "Banking, treasury, government interoperability — anywhere formal contracts, guaranteed delivery or transaction rollback matter.",
+      req: `POST /StudentService HTTP/1.1
+Content-Type: text/xml; SOAPAction: "GetStudent"
+
+<soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/">
+  <soap:Header>
+    <wsse:Security>…</wsse:Security>
+  </soap:Header>
+  <soap:Body>
+    <GetStudent>
+      <StudentId>1024</StudentId>
+    </GetStudent>
+  </soap:Body>
+</soap:Envelope>`,
+      res: `<soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/">
+  <soap:Body>
+    <GetStudentResponse>
+      <Student>
+        <Id>1024</Id>
+        <Name>Priya</Name>
+        <Grade>8</Grade>
+      </Student>
+    </GetStudentResponse>
+  </soap:Body>
+</soap:Envelope>`,
+      plus: [
+        "The WSDL contract stops client and server drifting apart",
+        "Built-in standards for security, transactions and reliable messaging",
+        "Language- and transport-agnostic by design",
+        "Strong audit trail — favoured where compliance matters"
+      ],
+      minus: [
+        "Verbose — the envelope costs far more bytes than the data inside it",
+        "Steeper learning curve and heavier tooling",
+        "Slower to develop against than REST or GraphQL",
+        "Feels dated for modern web and mobile clients"
+      ],
+      wild: "Payment gateways, legacy core-banking systems, and older PSU / treasury interoperability layers.",
+      controls: [{ id: "send", label: "Send envelope" }],
+      connText: "Connection closed after each call"
+    },
+
+    graphql: {
+      idx: "03", name: "GraphQL", full: "Graph Query Language",
+      analogy: "A custom order form where you tick exactly which ingredients you want on the dish — nothing more, nothing less.",
+      format: "JSON",
+      transport: "One HTTP endpoint (POST /graphql)",
+      style: "Client-driven. One request can pull what REST would need several round-trips for.",
+      best: "Apps with varied clients — web, mobile, partner integrations — each needing a different slice of the same data.",
+      req: `POST /graphql
+
+query {
+  student(id: 1024) {
+    name
+    grade
+    teacher { name }
+  }
+}`,
+      res: `{
+  "data": {
+    "student": {
+      "name": "Priya",
+      "grade": 8,
+      "teacher": { "name": "Mr. Kumar" }
+    }
+  }
+}`,
+      plus: [
+        "No over-fetching or under-fetching — you get exactly the fields you asked for",
+        "One request replaces several REST calls for nested data",
+        "Strongly typed schema, effectively self-documenting",
+        "Suits fast-moving frontends that keep changing what they need"
+      ],
+      minus: [
+        "Harder to cache — one endpoint, endlessly varied queries",
+        "More server-side machinery: schema design and resolvers",
+        "A careless client can write a ruinously expensive query",
+        "Overkill for a simple, stable API"
+      ],
+      wild: "GitHub API v4, Shopify Storefront, and Facebook — where it was invented to feed a dozen different mobile clients.",
+      controls: [{ id: "send", label: "Run query" }],
+      connText: "Connection closed after each call"
+    },
+
+    grpc: {
+      idx: "04", name: "gRPC", full: "Google Remote Procedure Call",
+      analogy: "A pit crew's radio headset during a race — fast, compact, efficient. But both sides need the same equipment to understand each other.",
+      format: "Protocol Buffers — compact binary, not human-readable",
+      transport: "HTTP/2 (multiplexed, header-compressed)",
+      style: "Unary calls plus client, server, or bidirectional streaming.",
+      best: "Internal service-to-service traffic where speed and bandwidth matter; polyglot backends.",
+      req: `// student.proto — the contract, shared by both sides
+service StudentService {
+  rpc GetStudent (StudentRequest) returns (StudentReply);
+  rpc WatchGrades (StudentRequest) returns (stream GradeEvent);
+}
+
+message StudentRequest { int32 id = 1; }
+message StudentReply   { string name = 1; int32 grade = 2; }`,
+      res: `// On the wire (hex) — 9 bytes, no field names
+0A 05 50 72 69 79 61 10 08
+
+// Decoded by the generated client:
+StudentReply { name: "Priya", grade: 8 }`,
+      plus: [
+        "Very fast — binary payloads are a fraction of JSON or XML",
+        "The .proto file generates client and server code in a dozen languages",
+        "Native streaming — live sensor feeds, chat, progress updates",
+        "HTTP/2 multiplexing: many calls share one connection"
+      ],
+      minus: [
+        "Not browser-native — needs gRPC-Web and a proxy for frontend use",
+        "Binary isn't human-readable; you can't debug it with curl",
+        "Smaller ecosystem than REST",
+        "Setup cost is hard to justify for a simple API"
+      ],
+      wild: "Service meshes inside Google and Netflix; the internals of most modern microservice fleets.",
+      controls: [
+        { id: "send", label: "Unary call ×3 (multiplexed)" },
+        { id: "stream", label: "Server stream", ghost: true }
+      ],
+      connText: "HTTP/2 connection reused"
+    },
+
+    websocket: {
+      idx: "05", name: "WebSocket", full: "Persistent full-duplex channel",
+      analogy: "An open phone call instead of exchanging letters. Once connected, either side can talk at any time without hanging up and redialling.",
+      format: "JSON, plain text, or binary frames",
+      transport: "HTTP handshake, then upgrade to a long-lived TCP connection",
+      style: "Stateful and long-lived. The server can push without being asked.",
+      best: "Real-time work — chat, live notifications, multiplayer games, live dashboards, collaborative editing.",
+      req: `GET /updates HTTP/1.1
+Upgrade: websocket
+Connection: Upgrade
+Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==
+
+--- 101 Switching Protocols ---
+The connection stays open. Nobody asks again.`,
+      res: `// Server pushes, unprompted, whenever something changes:
+
+{ "event": "grade_updated", "studentId": 1024, "grade": 9 }
+{ "event": "enrolment", "school": "GHSS Adyar", "total": 1381 }
+{ "event": "attendance", "studentId": 1024, "status": "present" }`,
+      plus: [
+        "True real-time and bidirectional — no polling",
+        "Far lower latency than hammering REST on a timer",
+        "Efficient for high-frequency, small messages"
+      ],
+      minus: [
+        "Stateful connections are hard to scale — sticky sessions or a pub/sub backbone",
+        "No request/response semantics; you invent your own message protocol",
+        "Not cacheable, and a different mental model for the team",
+        "Proxies and firewalls sometimes sever long-lived connections"
+      ],
+      wild: "Slack, WhatsApp Web, live scoreboards — and any dashboard where an enrolment counter ticks up in front of you.",
+      controls: [
+        { id: "open", label: "Open connection" },
+        { id: "close", label: "Close", ghost: true }
+      ],
+      connText: "Connection closed"
+    }
+  };
+
+  const ORDER = ["rest", "soap", "graphql", "grpc", "websocket"];
+  let cur = "rest";
+  const visited = new Set(["rest"]);
+
+  /* ================= CHROME ================= */
+
+  const $ = (id) => document.getElementById(id);
+  const root = document.documentElement;
+
+  function paint(key) {
+    const d = P[key];
+    root.style.setProperty("--accent", `var(--${key})`);
+
+    $("eyebrow").textContent = "Channel " + d.idx;
+    $("pName").childNodes[0].nodeValue = d.name;
+    $("pFull").textContent = d.full;
+    $("metaChan").textContent = d.idx + " — " + d.name;
+    $("pAnalogy").innerHTML = "<b>Think of it as:</b> " + d.analogy;
+
+    $("pFacts").innerHTML = [
+      ["Data format", d.format],
+      ["Protocol", d.transport],
+      ["Connection", d.style],
+      ["Best for", d.best]
+    ].map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join("");
+
+    $("pReq").textContent = d.req;
+    $("pRes").textContent = d.res;
+    $("reqBytes").textContent = fmtB(bytes(d.req));
+    $("resBytes").textContent = key === "grpc" ? "9 B on the wire" : fmtB(bytes(d.res));
+
+    $("pPlus").innerHTML = d.plus.map((t) => `<li>${t}</li>`).join("");
+    $("pMinus").innerHTML = d.minus.map((t) => `<li>${t}</li>`).join("");
+    $("pWild").textContent = d.wild;
+
+    $("wireControls").innerHTML =
+      d.controls.map((c) => `<button class="act ${c.ghost ? "ghost" : ""}" data-act="${c.id}">${c.label}</button>`).join("") +
+      `<span class="hint">${key === "websocket" ? "Open it, then leave it alone — the server keeps talking." : "Press it a few times. Watch the line."}</span>`;
+
+    $("wireControls").querySelectorAll("button").forEach((b) => {
+      b.addEventListener("click", () => fire(b.dataset.act));
+    });
+
+    document.querySelectorAll(".chan").forEach((c) => {
+      c.setAttribute("aria-selected", String(c.dataset.p === key));
+      c.classList.toggle("visited", visited.has(c.dataset.p));
+    });
+    $("metaSeen").textContent = visited.size + " / 5";
+
+    resetSim(key);
+  }
+
+  document.querySelectorAll(".chan").forEach((c) => {
+    c.addEventListener("click", () => {
+      cur = c.dataset.p;
+      visited.add(cur);
+      paint(cur);
+    });
+  });
+
+  /* ================= WIRE SIM ================= */
+
+  const cv = $("wire");
+  const ctx = cv.getContext("2d");
+  let W = 0, H = 0;
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  let packets = [];
+  let connOpen = false;
+  let wsTimer = null;
+  let pulse = 0;
+
+  function sizeCanvas() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const r = cv.getBoundingClientRect();
+    W = r.width; H = r.height;
+    cv.width = W * dpr; cv.height = H * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  new ResizeObserver(sizeCanvas).observe(cv);
+  sizeCanvas();
+
+  const css = (v) => getComputedStyle(root).getPropertyValue(v).trim();
+
+  function nodeX() { return { c: 78, s: W - 78 }; }
+
+  function drawNode(x, y, label, sub) {
+    const ink = css("--ink"), rule = css("--rule"), surface = css("--surface"), muted = css("--muted");
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(x, y, 26, 0, Math.PI * 2);
+    ctx.fillStyle = surface; ctx.fill();
+    ctx.lineWidth = 1.5; ctx.strokeStyle = connOpen ? css("--accent") : rule; ctx.stroke();
+    ctx.fillStyle = ink;
+    ctx.font = "600 11px ui-monospace, Consolas, monospace";
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillText(label, x, y);
+    ctx.fillStyle = muted;
+    ctx.font = "9px ui-monospace, Consolas, monospace";
+    ctx.fillText(sub, x, y + 42);
+    ctx.restore();
+  }
+
+  function drawWire() {
+    const y = H / 2;
+    const { c, s } = nodeX();
+    const accent = css("--accent"), rule = css("--rule");
+    ctx.clearRect(0, 0, W, H);
+
+    // the line
+    ctx.save();
+    ctx.lineWidth = connOpen ? 2 : 1;
+    if (connOpen) {
+      const g = 0.35 + 0.3 * Math.sin(pulse / 22);
+      ctx.strokeStyle = accent;
+      ctx.globalAlpha = reduced ? 0.8 : g + 0.35;
+      ctx.setLineDash([]);
+    } else {
+      ctx.strokeStyle = rule;
+      ctx.setLineDash([3, 5]);
+    }
+    ctx.beginPath();
+    ctx.moveTo(c + 28, y);
+    ctx.lineTo(s - 28, y);
+    ctx.stroke();
+    ctx.restore();
+
+    // lane guides for grpc multiplexing
+    ctx.save();
+    ctx.strokeStyle = rule; ctx.globalAlpha = .5; ctx.setLineDash([2, 6]); ctx.lineWidth = 1;
+    [-34, 34].forEach((off) => {
+      if (packets.some((p) => p.lane === off / 34)) {
+        ctx.beginPath(); ctx.moveTo(c + 28, y + off); ctx.lineTo(s - 28, y + off); ctx.stroke();
+      }
+    });
+    ctx.restore();
+
+    drawNode(c, y, "CLIENT", "browser / app");
+    drawNode(s, y, "SERVER", "api.school.gov.in");
+
+    packets.forEach((p) => {
+      const from = p.dir === "out" ? c + 28 : s - 28;
+      const to = p.dir === "out" ? s - 28 : c + 28;
+      const x = from + (to - from) * ease(p.t);
+      const py = y + p.lane * 34;
+      const w = p.w, h = 16;
+
+      ctx.save();
+      ctx.globalAlpha = Math.min(1, p.t * 8, (1 - p.t) * 8 + 0.35);
+      ctx.fillStyle = p.dir === "out" ? css("--accent") : css("--ink");
+      roundRect(x - w / 2, py - h / 2, w, h, 2);
+      ctx.fill();
+
+      ctx.fillStyle = css("--muted");
+      ctx.font = "9px ui-monospace, Consolas, monospace";
+      ctx.textAlign = "center"; ctx.textBaseline = "bottom";
+      ctx.fillText(p.label, x, py - 12);
+      ctx.restore();
+    });
+  }
+
+  function roundRect(x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
+
+  const ease = (t) => t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+
+  function loop() {
+    pulse++;
+    for (let i = packets.length - 1; i >= 0; i--) {
+      const p = packets[i];
+      if (p.delay > 0) { p.delay--; continue; }
+      p.t += p.speed * (reduced ? 4 : 1);
+      if (p.t >= 1) {
+        packets.splice(i, 1);
+        if (p.onArrive) p.onArrive();
+      }
+    }
+    drawWire();
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+
+  function send(o) {
+    packets.push(Object.assign({ t: 0, dir: "out", lane: 0, w: 30, speed: .016, delay: 0, label: "" }, o));
+  }
+
+  /* --- trace log --- */
+  function log(kind, text) {
+    const t = new Date();
+    const stamp = String(t.getMinutes()).padStart(2, "0") + ":" +
+      String(t.getSeconds()).padStart(2, "0") + "." +
+      String(t.getMilliseconds()).padStart(3, "0");
+    const line = document.createElement("div");
+    line.innerHTML = `<span class="t-time">${stamp}</span> <span class="t-${kind}">${text}</span>`;
+    const el = $("trace");
+    el.appendChild(line);
+    while (el.children.length > 40) el.removeChild(el.firstChild);
+    el.scrollTop = el.scrollHeight;
+  }
+
+  function setConn(open, text) {
+    connOpen = open;
+    $("connState").classList.toggle("open", open);
+    $("connText").textContent = text;
+  }
+
+  function resetSim(key) {
+    packets = [];
+    clearInterval(wsTimer); wsTimer = null;
+    setConn(false, P[key].connText);
+    $("trace").innerHTML = "";
+    log("sys", `— channel ${P[key].idx}: ${P[key].name} — idle —`);
+  }
+
+  let callNo = 0;
+
+  function fire(act) {
+    const k = cur;
+
+    if (k === "rest" && act === "send") {
+      callNo++;
+      const n = callNo;
+      setConn(true, "TCP + TLS handshake…");
+      log("sys", "opening connection (handshake)");
+      send({
+        dir: "out", w: 34, label: "GET /students/1024", speed: .018,
+        onArrive: () => {
+          log("out", `→ GET /students/1024  (no memory of call #${n - 1})`);
+          send({
+            dir: "in", w: 46, label: "200 · JSON 42 B", speed: .018, delay: 14,
+            onArrive: () => {
+              log("in", "← 200 OK  { id, name, grade }  · Cache-Control: max-age=60");
+              setConn(false, "Connection closed — stateless");
+              log("sys", "connection closed. Next call starts from zero.");
+            }
+          });
+        }
+      });
+    }
+
+    if (k === "soap" && act === "send") {
+      setConn(true, "Sending envelope…");
+      send({
+        dir: "out", w: 96, label: "SOAP Envelope · XML 371 B", speed: .009,
+        onArrive: () => {
+          log("out", "→ POST /StudentService  SOAPAction: GetStudent");
+          log("sys", "server validates request against WSDL contract ✓");
+          send({
+            dir: "in", w: 84, label: "GetStudentResponse · 236 B", speed: .009, delay: 26,
+            onArrive: () => {
+              log("in", "← <GetStudentResponse> … 236 B of XML for 3 fields");
+              setConn(false, "Connection closed — stateless");
+            }
+          });
+        }
+      });
+    }
+
+    if (k === "graphql" && act === "send") {
+      const picked = selected();
+      const size = bytes(glJSON(picked));
+      setConn(true, "POST /graphql");
+      send({
+        dir: "out", w: 44, label: `query { ${picked.length} field${picked.length === 1 ? "" : "s"} }`, speed: .017,
+        onArrive: () => {
+          log("out", `→ POST /graphql  asking for: ${picked.length ? picked.join(", ") : "nothing"}`);
+          log("sys", "resolvers walk the graph — one trip, however deep");
+          send({
+            dir: "in", w: Math.max(22, Math.min(90, size / 2)), label: `data · ${size} B`, speed: .017, delay: 16,
+            onArrive: () => {
+              log("in", `← ${size} B — exactly the fields asked for, nothing else`);
+              setConn(false, "Connection closed");
+            }
+          });
+        }
+      });
+    }
+
+    if (k === "grpc" && act === "send") {
+      setConn(true, "HTTP/2 — one connection, 3 streams");
+      log("sys", "3 calls multiplexed over a single HTTP/2 connection");
+      [-1, 0, 1].forEach((lane, i) => {
+        send({
+          dir: "out", w: 16, lane, speed: .03, delay: i * 6, label: i === 1 ? "GetStudent · 3 B" : "",
+          onArrive: () => {
+            send({
+              dir: "in", lane, w: 20, speed: .03, delay: 8, label: i === 1 ? "Reply · 9 B" : "",
+              onArrive: () => {
+                log("in", `← stream ${i + 1}: 9 bytes of protobuf → StudentReply { name:"Priya", grade:8 }`);
+                if (i === 2) setConn(true, "HTTP/2 connection stays warm");
+              }
+            });
+          }
+        });
+      });
+    }
+
+    if (k === "grpc" && act === "stream") {
+      setConn(true, "Server stream open");
+      log("out", "→ WatchGrades(id: 1024)  — one call, many replies");
+      send({
+        dir: "out", w: 16, label: "WatchGrades", speed: .03,
+        onArrive: () => {
+          for (let i = 0; i < 5; i++) {
+            send({
+              dir: "in", w: 14, speed: .035, delay: 10 + i * 18, label: i === 0 ? "stream…" : "",
+              onArrive: () => log("in", `← GradeEvent #${i + 1}  · 11 B`)
+            });
+          }
+        }
+      });
+    }
+
+    if (k === "websocket" && act === "open") {
+      if (connOpen) return;
+      log("sys", "GET /updates — Upgrade: websocket");
+      send({
+        dir: "out", w: 40, label: "HTTP Upgrade", speed: .02,
+        onArrive: () => {
+          send({
+            dir: "in", w: 40, label: "101 Switching Protocols", speed: .02, delay: 10,
+            onArrive: () => {
+              setConn(true, "Open — full-duplex, stateful");
+              log("in", "← 101 Switching Protocols. The line stays open.");
+              log("sys", "nobody asks again. The server just talks.");
+              const events = [
+                ["grade_updated", '{ "event":"grade_updated", "studentId":1024, "grade":9 }'],
+                ["enrolment", '{ "event":"enrolment", "school":"GHSS Adyar", "total":1381 }'],
+                ["attendance", '{ "event":"attendance", "studentId":1024, "status":"present" }'],
+                ["enrolment", '{ "event":"enrolment", "school":"GHSS Adyar", "total":1382 }']
+              ];
+              let i = 0;
+              wsTimer = setInterval(() => {
+                if (!connOpen) return;
+                const e = events[i % events.length]; i++;
+                send({
+                  dir: "in", w: 38, speed: .022, label: e[0],
+                  onArrive: () => log("in", "← push " + e[1])
+                });
+              }, 1900);
+            }
+          });
+        }
+      });
+    }
+
+    if (k === "websocket" && act === "close") {
+      clearInterval(wsTimer); wsTimer = null;
+      packets = [];
+      setConn(false, "Connection closed");
+      log("sys", "connection closed by client.");
+    }
+  }
+
+  /* ================= FIELD PICKER LAB ================= */
+
+  const FULL = {
+    id: 1024, name: "Priya", grade: 8, section: "B",
+    rollNo: "8B-17", attendance: "94%", guardianPhone: "+91 98407 11220",
+    address: "12, Kamaraj Salai, Adyar, Chennai 600020",
+    admissionDate: "2019-06-12", teacherId: 77
+  };
+  const TEACHER = { id: 77, name: "Mr. Kumar", subject: "Mathematics", email: "kumar@ghss-adyar.tn.gov.in" };
+
+  const FIELDS = [
+    { k: "name", label: "name", on: true },
+    { k: "grade", label: "grade", on: true },
+    { k: "section", label: "section", on: false },
+    { k: "attendance", label: "attendance", on: false },
+    { k: "teacher.name", label: "teacher { name }", on: true, nested: true },
+    { k: "teacher.subject", label: "teacher { subject }", on: false, nested: true }
+  ];
+
+  $("fieldPicker").innerHTML =
+    `<div class="code-cap" style="margin-bottom:.4rem;"><span>Fields the app needs</span></div>` +
+    FIELDS.map((f) => `
+      <label class="${f.nested ? "nested" : ""}">
+        <input type="checkbox" data-f="${f.k}" ${f.on ? "checked" : ""}>
+        <span>${f.label}</span>
+      </label>`).join("");
+
+  const selected = () => [...document.querySelectorAll("#fieldPicker input:checked")].map((i) => i.dataset.f);
+
+  function glJSON(picked) {
+    if (!picked.length) return `{ "data": { "student": {} } }`;
+    const s = {};
+    const t = {};
+    picked.forEach((k) => {
+      if (k.startsWith("teacher.")) t[k.split(".")[1]] = TEACHER[k.split(".")[1]];
+      else s[k] = FULL[k];
+    });
+    if (Object.keys(t).length) s.teacher = t;
+    return JSON.stringify({ data: { student: s } }, null, 2);
+  }
+
+  const METERS = [
+    { k: "graphql", name: "GraphQL", color: "--graphql" },
+    { k: "rest", name: "REST", color: "--rest" },
+    { k: "soap", name: "SOAP", color: "--soap" },
+    { k: "grpc", name: "gRPC", color: "--grpc" },
+    { k: "websocket", name: "WebSocket", color: "--websocket" }
+  ];
+
+  $("meters").innerHTML =
+    `<div class="code-cap" style="margin-bottom:-.2rem;"><span>Bytes on the wire, same data</span><span>round-trips</span></div>` +
+    METERS.map((m) => `
+      <div class="meter-row" data-k="${m.k}">
+        <span class="name">${m.name}</span>
+        <span class="bar"><span style="background:var(${m.color})"></span></span>
+        <span class="val"></span>
+      </div>`).join("");
+
+  function updateLab() {
+    const picked = selected();
+
+    const gl = glJSON(picked);
+    $("glOut").textContent = gl;
+    $("glBytes").textContent = fmtB(bytes(gl));
+
+    const needsTeacher = picked.some((p) => p.startsWith("teacher."));
+
+    // REST: whole student resource, plus a second call for the teacher
+    let restBody = JSON.stringify(FULL, null, 2);
+    let restTrips = 1;
+    if (needsTeacher) { restBody += "\n" + JSON.stringify(TEACHER, null, 2); restTrips = 2; }
+    const restB = bytes(restBody);
+
+    // SOAP: the same REST payload re-expressed as XML inside an envelope
+    const soapB = Math.round(restB * 2.6) + 240;
+
+    // gRPC: protobuf — roughly (tag+len+value) per field, no field names
+    const grpcB = picked.reduce((n, k) => {
+      const key = k.split(".").pop();
+      const v = k.startsWith("teacher.") ? TEACHER[key] : FULL[key];
+      return n + (typeof v === "number" ? 2 : 2 + bytes(String(v)));
+    }, 0) + (needsTeacher ? 2 : 0);
+
+    // WebSocket: same JSON, plus a small frame header, but pushed rather than requested
+    const wsB = bytes(gl) - 24 + 6;
+
+    const vals = { graphql: bytes(gl), rest: restB, soap: soapB, grpc: Math.max(grpcB, 2), websocket: Math.max(wsB, 8) };
+    const trips = { graphql: 1, rest: restTrips, soap: restTrips, grpc: 1, websocket: 0 };
+    const max = Math.max(...Object.values(vals));
+
+    METERS.forEach((m) => {
+      const row = document.querySelector(`.meter-row[data-k="${m.k}"]`);
+      row.querySelector(".bar span").style.width = (vals[m.k] / max * 100) + "%";
+      row.querySelector(".val").textContent = fmtB(vals[m.k]);
+    });
+
+    const over = vals.rest - vals.graphql;
+    $("verdict").innerHTML = picked.length === 0
+      ? `Tick a field — an API that returns nothing is a very fast API.`
+      : `REST hands back the <b>whole student record</b> whether you want it or not — ${fmtB(over)} of it is data this screen never shows${needsTeacher ? `, and the teacher's name costs a <b>second round-trip</b>` : ``}. gRPC drops the field names entirely, so it's smallest — but nothing in a browser can read it without a proxy. WebSocket's number is the <b>update</b>, not the fetch: it never asked at all.`;
+  }
+
+  document.querySelectorAll("#fieldPicker input").forEach((i) => i.addEventListener("change", updateLab));
+
+  /* ================= QUIZ ================= */
+
+  const QUIZ = [
+    {
+      q: "You're publishing a school-directory API. Ed-tech vendors, a mobile app and other government departments all need to read it, and it must be easy to cache and easy to document.",
+      a: "rest",
+      why: "REST. Broad reach and cacheability beat cleverness here — every vendor already knows how to call it, HTTP caching works for free, and interoperability guidelines assume it."
+    },
+    {
+      q: "Your fee-collection module has to talk to the state treasury's core banking system. Their integration team sends you a WSDL and asks which WS-Security profile you'll use.",
+      a: "soap",
+      why: "SOAP. You don't get a choice — the older enterprise/banking backend mandates the contract. That formality is the point: strict WSDL, built-in security, transaction rollback, audit trail."
+    },
+    {
+      q: "An admin dashboard shows a live enrolment counter. Right now the page re-polls the API every two seconds, and 90% of those calls return the same number.",
+      a: "websocket",
+      why: "WebSocket. Polling burns requests to learn nothing. Open one connection and let the server push only when the count actually changes — added on top of REST, not replacing it."
+    },
+    {
+      q: "The public portal, the headmaster dashboard and a partner NGO all read the same student data — but each one needs a completely different set of fields, and the shapes keep changing.",
+      a: "graphql",
+      why: "GraphQL. This is exactly the case that justifies its complexity: many different consumers, one graph, each client asking for its own slice instead of you shipping three bespoke REST endpoints."
+    },
+    {
+      q: "Two internal backend services exchange millions of small messages a minute. Nobody is using a browser, and both teams want generated client code from a shared contract.",
+      a: "grpc",
+      why: "gRPC. Binary protobuf over HTTP/2 is dramatically cheaper at that volume, and the .proto file generates typed clients for both services. Browser-unfriendliness costs you nothing here."
+    },
+    {
+      q: "A mobile screen needs a student, their grades and their class teacher. Today it makes three sequential REST calls, and users on 3G stare at spinners.",
+      a: "graphql",
+      why: "GraphQL. This is under-fetching — the classic REST round-trip chain. One query walks student → grades → teacher and comes back once, which is exactly what a slow connection needs."
+    }
+  ];
+
+  let qi = 0, score = 0;
+  const results = [];
+
+  function renderQuiz() {
+    const q = QUIZ[qi];
+    $("qNum").textContent = `Scenario ${qi + 1} of ${QUIZ.length}`;
+    $("qScore").textContent = `${score} correct`;
+    $("qText").textContent = q.q;
+    $("qOpts").innerHTML = ORDER.map((k) =>
+      `<button class="opt" data-k="${k}">${P[k].name}</button>`).join("");
+    $("qExplain").className = "explain";
+    $("qOpts").querySelectorAll(".opt").forEach((b) => {
+      b.addEventListener("click", () => answer(b.dataset.k));
+    });
+    renderBar();
+  }
+
+  function renderBar() {
+    $("qBar").innerHTML = QUIZ.map((_, i) =>
+      `<i class="${results[i] === true ? "hit" : results[i] === false ? "miss" : ""}"></i>`).join("");
+  }
+
+  function answer(k) {
+    const q = QUIZ[qi];
+    const right = k === q.a;
+    if (results[qi] !== undefined) return;
+    results[qi] = right;
+    if (right) score++;
+
+    $("qOpts").querySelectorAll(".opt").forEach((b) => {
+      b.disabled = true;
+      if (b.dataset.k === q.a) b.classList.add("correct");
+      else if (b.dataset.k === k) b.classList.add("wrong");
+    });
+
+    $("qExplain").className = "explain show " + (right ? "right" : "miss");
+    $("qTag").textContent = right ? "Correct" : `Not quite — the answer is ${P[q.a].name}`;
+    $("qWhy").textContent = q.why;
+    $("qScore").textContent = `${score} correct`;
+    $("qNext").textContent = qi === QUIZ.length - 1 ? "See result →" : "Next scenario →";
+    renderBar();
+  }
+
+  $("qNext").addEventListener("click", () => {
+    if (qi < QUIZ.length - 1) { qi++; renderQuiz(); }
+    else {
+      $("qText").textContent = score === QUIZ.length
+        ? "Six for six. You're not picking protocols by habit any more — you're picking them by constraint."
+        : `${score} of ${QUIZ.length}. The trick isn't memorising the five; it's spotting which constraint in the scenario does the deciding — reach, contract, shape, speed, or liveness.`;
+      $("qNum").textContent = "Result";
+      $("qOpts").innerHTML = "";
+      $("qExplain").className = "explain";
+      const again = document.createElement("button");
+      again.className = "act ghost";
+      again.textContent = "Run it again";
+      again.addEventListener("click", () => {
+        qi = 0; score = 0; results.length = 0; renderQuiz();
+      });
+      $("qOpts").appendChild(again);
+    }
+  });
+
+  /* ================= DECISION TABLE ================= */
+
+  const GUIDE = [
+    ["A simple, cacheable public API", "rest"],
+    ["Formal contracts, compliance, legacy banking or treasury integration", "soap"],
+    ["Different clients needing different data shapes from one API", "graphql"],
+    ["Fast internal service-to-service calls", "grpc"],
+    ["Live, two-way updates without polling", "websocket"]
+  ];
+
+  $("guide").innerHTML = GUIDE.map(([need, k]) =>
+    `<tr data-k="${k}"><td>${need}</td><td class="pick" style="color:var(--${k})">${P[k].name} →</td></tr>`).join("");
+
+  $("guide").querySelectorAll("tr").forEach((r) => {
+    r.addEventListener("click", () => {
+      cur = r.dataset.k;
+      visited.add(cur);
+      paint(cur);
+      document.querySelector(".console").scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" });
+    });
+  });
+
+  /* ================= BOOT ================= */
+  paint("rest");
+  updateLab();
+  renderQuiz();
+})();
+</script>
